@@ -18,7 +18,7 @@ class StatsController extends Controller
             'data' => [
                 'total_events' => Event::count(),
                 'total_categories' => Category::count(),
-                'upcoming_events' => Event::whereDate('date', '>=', now()->toDateString())->count(),
+                'upcoming_events' => Event::upcoming()->count(),
             ],
         ]);
     }

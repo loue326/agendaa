@@ -4,23 +4,23 @@
 
 @section('content')
 <h1>Ajouter un événement</h1>
-@if($errors->any())
-    <div class="form-error"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-@endif
+<x-form-errors />
 <form action="{{ route('events.store') }}" method="POST">
     @csrf
     <label for="titre">Titre</label>
-    <input id="titre" type="text" name="titre" value="{{ old('titre') }}" required>
+    <input id="titre" type="text" name="titre" value="{{ old('titre') }}" required maxlength="255" autocomplete="off">
     @error('titre')<p class="form-error">{{ $message }}</p>@enderror
     <label for="description">Description</label>
-    <textarea id="description" name="description">{{ old('description') }}</textarea>
+    <textarea id="description" name="description" maxlength="5000">{{ old('description') }}</textarea>
+    @error('description')<p class="form-error">{{ $message }}</p>@enderror
     <label for="date">Date</label>
     <input id="date" type="date" name="date" value="{{ old('date') }}" required>
     @error('date')<p class="form-error">{{ $message }}</p>@enderror
     <label for="heure">Heure</label>
     <input id="heure" type="time" name="heure" value="{{ old('heure') }}">
+    @error('heure')<p class="form-error">{{ $message }}</p>@enderror
     <label for="lieu">Lieu</label>
-    <input id="lieu" type="text" name="lieu" value="{{ old('lieu') }}" required>
+    <input id="lieu" type="text" name="lieu" value="{{ old('lieu') }}" required maxlength="255" autocomplete="off">
     @error('lieu')<p class="form-error">{{ $message }}</p>@enderror
     <label for="category_id">Catégorie</label>
     <select id="category_id" name="category_id">

@@ -27,10 +27,11 @@ Fichiers clés :
 
 | Méthode | URI | Description | Réponse |
 |---|---|---|---|
-| `GET` | `/api/events` | Liste paginée. Filtres : `?search=...&category_id=...&per_page=...` | `200` |
+| `GET` | `/api/events` | Liste paginée. Filtres : `?search=...&category_id=...&per_page=...` (`search` porte sur le titre et le lieu) | `200` |
 | `GET` | `/api/events/{id}` | Détails d'un événement (`data.category` inclus) | `200` |
 | `POST` | `/api/events` | Création (`titre`, `date`, `lieu` requis) | `201` + header `Location` |
-| `PUT` | `/api/events/{id}` | Modification | `200` |
+| `PUT` | `/api/events/{id}` | Modification complète | `200` |
+| `PATCH` | `/api/events/{id}` | Modification partielle (seuls les champs envoyés sont mis à jour) | `200` |
 | `DELETE` | `/api/events/{id}` | Suppression | `204` (sans contenu) |
 
 ### Catégories
@@ -71,6 +72,12 @@ curl -X PUT http://localhost:8000/api/events/1 \
   -H "X-CSRF-TOKEN: <token>" \
   -d '{"titre":"Réunion (maj)","date":"2026-12-01","lieu":"Salle 1"}'
 
+# Modification partielle (seul le titre change)
+curl -X PATCH http://localhost:8000/api/events/1 \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-CSRF-TOKEN: <token>" \
+  -d '{"titre":"Nouveau titre"}'
+
 # Suppression
 curl -X DELETE http://localhost:8000/api/events/1 \
   -H "Accept: application/json" -H "X-CSRF-TOKEN: <token>"
@@ -98,6 +105,6 @@ Deux pages consomment l'API :
 php artisan test tests/Feature/Http/Controllers/Api
 ```
 
-17 tests couvrent l'authentification (`401`), la liste, la pagination, les filtres,
-la validation (`422`), la création (`201`), la modification, la suppression (`204`)
-et les statistiques.
+18 tests couvrent l'authentification (`401`), la liste, la pagination, les filtres,
+la validation (`422`), la création (`201`), la modification (`PUT` et `PATCH`),
+la suppression (`204`) et les statistiques.

@@ -10,7 +10,7 @@
     <article><h2>Événements à venir</h2><p data-stat="upcoming_events">{{ $upcomingEvents }}</p></article>
 </section>
 <p class="page-actions">
-    <button type="button" id="refresh-stats">Recharger via l'API</button>
+    <button type="button" id="refresh-stats" data-api-url="{{ route('api.stats') }}">Recharger via l'API</button>
     <span id="stats-status" class="api-status" role="status" aria-live="polite"></span>
 </p>
 <a class="button-link" href="{{ route('events.index') }}">Voir les événements</a>
@@ -19,15 +19,17 @@
 @push('scripts')
 <script>
 (() => {
+    const button = document.getElementById('refresh-stats');
     const status = document.getElementById('stats-status');
+    const statsUrl = button.dataset.apiUrl;
 
     // Charge les statistiques via l'API GET /api/stats et met à jour les cartes.
     async function loadStats() {
         status.classList.remove('is-error');
-        status.textContent = 'Chargement via l\'API GET /api/stats…';
+        status.textContent = 'Chargement via l’API GET /api/stats.';
 
         try {
-            const result = await apiClient.get('/api/stats');
+            const result = await apiClient.get(statsUrl);
             if (!result) return; // 401 : déjà redirigé vers /login par apiClient.
 
             Object.entries(result.data).forEach(([key, value]) => {
@@ -35,14 +37,14 @@
                 if (cell) cell.textContent = value;
             });
 
-            status.textContent = `✓ Actualisé via l'API à ${new Date().toLocaleTimeString('fr-FR')}`;
+            status.textContent = `✓ Actualisé via l’API — ${new Date().toLocaleTimeString('fr-FR')}`;
         } catch (error) {
             status.textContent = `Erreur API : ${error.message}`;
             status.classList.add('is-error');
         }
     }
 
-    document.getElementById('refresh-stats').addEventListener('click', loadStats);
+    button.addEventListener('click', loadStats);
 
     loadStats();
 })();

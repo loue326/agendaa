@@ -2,132 +2,119 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Event;
+use App\Http\Requests\StoreEventRequest;
+use App\Http\Requests\UpdateEventRequest;
 use App\Models\Category;
+use App\Models\Event;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    // Afficher tous les événements
-    public function index(Request $request)
+    /**
+     * Affiche la liste paginée des événements, avec recherche et filtre.
+     */
+    public function index(Request $request): View
     {
-        $search = $request->search;
-        $categories = Category::orderBy('nom')->get();
+        $search = trim((string) $request->query('search', ''));
+        $categoryId = $request->integer('category_id') ?: null;
 
-        $events = Event::where('titre', 'LIKE', '%' . $search . '%')
-                       ->when($request->category_id, function ($query) use ($request) {
-                           $query->where('category_id', $request->category_id);
-                       })
-                       ->with('category')
-                       ->orderBy('date', 'asc')
-                       ->paginate(5)
-                       ->withQueryString();
+        $events = Event::query()
+            ->with('category')
+            ->search($search)
+            ->when($categoryId, fn ($query, int $categoryId) => $query->where('category_id', $categoryId))
+            ->orderBy('date')
+            ->orderBy('heure')
+            ->orderBy('id')
+            ->paginate(5)
+            ->withQueryString();
 
-        $totalEvents = Event::count();
-
-        $upcomingEvents = Event::where('date', '>=', now()->toDateString())
-                               ->count();
-
-        return view('events.index', compact(
-            'events',
-            'categories',
-            'search',
-            'totalEvents',
-            'upcomingEvents'
-        ));
-    }
-
-    public function dashboard()
-    {
-        $totalEvents = Event::count();
-        $totalCategories = Category::count();
-        $upcomingEvents = Event::whereDate('date', '>=', now()->toDateString())->count();
-
-        return view('events.dashboard', compact(
-            'totalEvents',
-            'totalCategories',
-            'upcomingEvents'
-        ));
-    }
-
-    // Afficher le formulaire d'ajout
-    public function create()
-    {
-        $categories = Category::orderBy('nom')->get();
-
-        return view('events.create', compact('categories'));
-    }
-
-    // Enregistrer un nouvel événement
-    public function store(Request $request)
-    {
-        $request->validate([
-            'titre' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'date' => 'required|date',
-            'heure' => 'nullable|date_format:H:i',
-            'lieu' => 'required|string|max:255',
-            'category_id' => 'nullable|exists:categories,id'
+        return view('events.index', [
+            'events' => $events,
+            'categories' => Category::orderBy('nom')->get(),
+            'search' => $search,
+            'totalEvents' => Event::count(),
+            'upcomingEvents' => Event::upcoming()->count(),
         ]);
-
-        Event::create($request->only([
-            'titre',
-            'description',
-            'date',
-            'heure',
-            'lieu',
-            'category_id'
-        ]));
-
-        return redirect()->route('events.index')
-                         ->with('success', 'Événement ajouté avec succès !');
     }
 
-    // Afficher les détails d'un événement
-    public function show(Event $event)
+    /**
+     * Affiche les statistiques du tableau de bord.
+     */
+    public function dashboard(): View
     {
+        return view('events.dashboard', [
+            'totalEvents' => Event::count(),
+            'totalCategories' => Category::count(),
+            'upcomingEvents' => Event::upcoming()->count(),
+        ]);
+    }
+
+    /**
+     * Affiche le formulaire d'ajout d'un événement.
+     */
+    public function create(): View
+    {
+        return view('events.create', [
+            'categories' => Category::orderBy('nom')->get(),
+        ]);
+    }
+
+    /**
+     * Enregistre un nouvel événement.
+     */
+    public function store(StoreEventRequest $request): RedirectResponse
+    {
+        Event::create($request->validated());
+
+        return redirect()
+            ->route('events.index')
+            ->with('success', 'Événement ajouté avec succès !');
+    }
+
+    /**
+     * Affiche le détail d'un événement.
+     */
+    public function show(Event $event): View
+    {
+        $event->loadMissing('category');
+
         return view('events.show', compact('event'));
     }
 
-    // Afficher le formulaire de modification
-    public function edit(Event $event)
+    /**
+     * Affiche le formulaire de modification d'un événement.
+     */
+    public function edit(Event $event): View
     {
-        $categories = Category::orderBy('nom')->get();
-
-        return view('events.edit', compact('event', 'categories'));
-    }
-
-    // Modifier un événement
-    public function update(Request $request, Event $event)
-    {
-        $request->validate([
-            'titre' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'date' => 'required|date',
-            'heure' => 'nullable|date_format:H:i',
-            'lieu' => 'required|string|max:255',
-            'category_id' => 'nullable|exists:categories,id'
+        return view('events.edit', [
+            'event' => $event,
+            'categories' => Category::orderBy('nom')->get(),
         ]);
-
-        $event->update($request->only([
-            'titre',
-            'description',
-            'date',
-            'heure',
-            'lieu',
-            'category_id'
-        ]));
-
-        return redirect()->route('events.index')
-                         ->with('success', 'Événement modifié avec succès !');
     }
 
-    // Supprimer un événement
-    public function destroy(Event $event)
+    /**
+     * Met à jour un événement existant.
+     */
+    public function update(UpdateEventRequest $request, Event $event): RedirectResponse
+    {
+        $event->update($request->validated());
+
+        return redirect()
+            ->route('events.index')
+            ->with('success', 'Événement modifié avec succès !');
+    }
+
+    /**
+     * Supprime un événement.
+     */
+    public function destroy(Event $event): RedirectResponse
     {
         $event->delete();
 
-        return redirect()->route('events.index')
-                         ->with('success', 'Événement supprimé avec succès !');
+        return redirect()
+            ->route('events.index')
+            ->with('success', 'Événement supprimé avec succès !');
     }
 }

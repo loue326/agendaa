@@ -5,8 +5,8 @@
 @section('content')
 <h1>Liste des événements</h1>
 
-<form class="filters" id="events-filter-form" action="{{ route('events.index') }}" method="GET">
-    <input type="text" name="search" placeholder="Rechercher un événement..." value="{{ $search ?? '' }}">
+<form class="filters" id="events-filter-form" action="{{ route('events.index') }}" method="GET" data-api-url="{{ route('api.events.index') }}">
+    <input type="text" name="search" placeholder="Rechercher un événement…" value="{{ $search }}" maxlength="255">
     <select name="category_id">
         <option value="">Toutes les catégories</option>
         @foreach($categories as $category)
@@ -29,14 +29,16 @@
     <a class="button-link secondary-link" href="{{ route('categories.index') }}">Gérer les catégories</a>
 </p>
 
-<table>
+<table id="events-table"
+       data-show-url="{{ route('events.show', ['event' => '__ID__']) }}"
+       data-edit-url="{{ route('events.edit', ['event' => '__ID__']) }}">
     <thead><tr><th>Titre</th><th>Date</th><th>Heure</th><th>Lieu</th><th>Catégorie</th><th>Statut</th><th>Actions</th></tr></thead>
     <tbody id="events-body">
         @forelse($events as $event)
             <tr>
                 <td>{{ $event->titre }}</td>
-                <td>{{ $event->date }}</td>
-                <td>{{ $event->heure }}</td>
+                <td class="nowrap">{{ date('d/m/Y', strtotime($event->date)) }}</td>
+                <td class="nowrap">{{ $event->heure }}</td>
                 <td>{{ $event->lieu }}</td>
                 <td>{{ $event->category?->nom ?? 'Sans catégorie' }}</td>
                 <td>
@@ -66,9 +68,11 @@
 <script>
 (() => {
     const form = document.getElementById('events-filter-form');
+    const table = document.getElementById('events-table');
     const tbody = document.getElementById('events-body');
     const pagination = document.getElementById('events-pagination');
     const status = document.getElementById('api-status');
+    const apiUrl = form.dataset.apiUrl;
 
     let currentPage = Number(new URLSearchParams(window.location.search).get('page')) || 1;
 
@@ -93,6 +97,16 @@
         status.classList.toggle('is-error', isError);
     }
 
+    function eventUrl(template, id) {
+        return template.replace('__ID__', String(id));
+    }
+
+    function formatDate(value) {
+        if (!value) return '';
+        const [year, month, day] = value.split('-');
+        return `${day}/${month}/${year}`;
+    }
+
     function renderRow(event) {
         const category = event.category ? escapeHtml(event.category.nom) : '';
         const statusLabel = event.date >= today
@@ -101,14 +115,14 @@
 
         return `<tr>
             <td>${escapeHtml(event.titre)}</td>
-            <td>${escapeHtml(event.date)}</td>
-            <td>${escapeHtml(event.heure)}</td>
+            <td class="nowrap">${formatDate(event.date)}</td>
+            <td class="nowrap">${escapeHtml(event.heure)}</td>
             <td>${escapeHtml(event.lieu)}</td>
             <td>${category || 'Sans catégorie'}</td>
             <td>${statusLabel}</td>
             <td class="actions">
-                <a href="/events/${event.id}">Voir</a>
-                <a href="/events/${event.id}/edit">Modifier</a>
+                <a href="${eventUrl(table.dataset.showUrl, event.id)}">Voir</a>
+                <a href="${eventUrl(table.dataset.editUrl, event.id)}">Modifier</a>
                 <button type="button" data-delete-id="${event.id}">Supprimer</button>
             </td>
         </tr>`;
@@ -121,10 +135,10 @@
         }
 
         const previous = page.current_page > 1
-            ? `<button type="button" data-goto="${page.current_page - 1}">« Précédent</button>`
+            ? `<button type="button" data-goto="${page.current_page - 1}">← Précédent</button>`
             : '';
         const next = page.current_page < page.last_page
-            ? `<button type="button" data-goto="${page.current_page + 1}">Suivante »</button>`
+            ? `<button type="button" data-goto="${page.current_page + 1}">Suivant →</button>`
             : '';
 
         pagination.innerHTML = `<div class="api-pagination">
@@ -146,10 +160,10 @@
         if (categoryId) params.set('category_id', categoryId);
         params.set('page', String(page));
 
-        setStatus('Chargement via l\'API GET /api/events…');
+        setStatus('Chargement via l’API GET /api/events.');
 
         try {
-            const result = await apiClient.get(`/api/events?${params.toString()}`);
+            const result = await apiClient.get(`${apiUrl}?${params.toString()}`);
             if (!result) return; // 401 : déjà redirigé vers /login par apiClient.
 
             tbody.innerHTML = result.data.length
@@ -158,7 +172,7 @@
 
             renderPagination(result);
             window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-            setStatus(`✓ Données chargées via l'API REST — page ${result.current_page}/${result.last_page} (${result.total} résultat(s))`);
+            setStatus(`✓ Données chargées via l’API REST — page ${result.current_page}/${result.last_page} (${result.total} résultat(s))`);
         } catch (error) {
             setStatus(`Erreur API : ${error.message}`, true);
         }
@@ -184,7 +198,7 @@
         if (!id || !window.confirm('Confirmer la suppression ?')) return;
 
         try {
-            await apiClient.delete(`/api/events/${id}`);
+            await apiClient.delete(`${apiUrl}/${id}`);
             await loadEvents(currentPage);
         } catch (error) {
             setStatus(`Erreur API : ${error.message}`, true);

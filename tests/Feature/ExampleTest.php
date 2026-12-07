@@ -1,7 +1,13 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
-    $response->assertStatus(200);
+uses(RefreshDatabase::class);
+
+it('redirects guests to the login page', function () {
+    $this->get('/')->assertRedirect('/login');
+});
+
+it('renders the login page', function () {
+    $this->get('/login')->assertOk();
 });

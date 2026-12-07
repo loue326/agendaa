@@ -128,6 +128,22 @@ it('updates an event', function () {
     $this->assertDatabaseHas('events', ['id' => $event->id, 'titre' => 'Nouveau titre']);
 });
 
+it('partially updates an event with patch', function () {
+    $event = Event::factory()->create(['titre' => 'Ancien titre', 'lieu' => 'Salle 1']);
+
+    $this->actingAs(User::factory()->create())
+        ->patchJson("/api/events/{$event->id}", ['titre' => 'Nouveau titre'])
+        ->assertOk()
+        ->assertJsonPath('data.titre', 'Nouveau titre')
+        ->assertJsonPath('data.lieu', 'Salle 1');
+
+    $this->assertDatabaseHas('events', [
+        'id' => $event->id,
+        'titre' => 'Nouveau titre',
+        'lieu' => 'Salle 1',
+    ]);
+});
+
 it('deletes an event', function () {
     $event = Event::factory()->create();
 
