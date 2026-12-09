@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'open_meteo' => [
+        'geocoding_url' => env('OPEN_METEO_GEOCODING_URL', 'https://geocoding-api.open-meteo.com/v1/search'),
+        'forecast_url' => env('OPEN_METEO_FORECAST_URL', 'https://api.open-meteo.com/v1/forecast'),
+        'timeout' => (int) env('OPEN_METEO_TIMEOUT', 4),
+    ],
+
+    'jours_feries' => [
+        'base_url' => env('JOURS_FERIES_URL', 'https://calendrier.api.gouv.fr/jours-feries/metropole'),
+        'timeout' => (int) env('JOURS_FERIES_TIMEOUT', 4),
+    ],
+
 ];

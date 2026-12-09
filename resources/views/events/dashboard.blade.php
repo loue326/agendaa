@@ -9,6 +9,35 @@
     <article><h2>Total catégories</h2><p data-stat="total_categories">{{ $totalCategories }}</p></article>
     <article><h2>Événements à venir</h2><p data-stat="upcoming_events">{{ $upcomingEvents }}</p></article>
 </section>
+
+@if($nextEvent)
+    <section class="next-event-card">
+        <div class="next-event-main">
+            <p class="eyebrow">Prochain événement</p>
+            <h2>{{ $nextEvent->titre }}</h2>
+            <p class="next-event-meta">
+                {{ date('d/m/Y', strtotime($nextEvent->date)) }}@if($nextEvent->heure) à {{ $nextEvent->heure }}@endif
+                · {{ $nextEvent->lieu }}@if($nextEvent->category) · {{ $nextEvent->category->nom }}@endif
+            </p>
+            @if($nextEventHoliday)
+                <p class="holiday-badge">🎉 Jour férié : {{ $nextEventHoliday['name'] }}</p>
+            @endif
+            <p class="next-event-link"><a href="{{ route('events.show', $nextEvent) }}">Voir le détail</a></p>
+        </div>
+
+        @if($nextEventForecast)
+            <div class="weather-card">
+                <span class="weather-icon" aria-hidden="true">{{ $nextEventForecast['icon'] }}</span>
+                <div>
+                    <strong>{{ $nextEventForecast['label'] }}</strong>
+                    <p>{{ $nextEventForecast['temperature_min'] }}°C à {{ $nextEventForecast['temperature_max'] }}°C · {{ $nextEventForecast['precipitation_probability'] }}% de pluie</p>
+                    <small>Météo Open-Meteo · {{ $nextEventForecast['location'] }}</small>
+                </div>
+            </div>
+        @endif
+    </section>
+@endif
+
 <p class="page-actions">
     <button type="button" id="refresh-stats" data-api-url="{{ route('api.stats') }}">Recharger via l'API</button>
     <span id="stats-status" class="api-status" role="status" aria-live="polite"></span>

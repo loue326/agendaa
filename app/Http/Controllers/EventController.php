@@ -6,6 +6,8 @@ use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
 use App\Models\Category;
 use App\Models\Event;
+use App\Services\FrenchHolidayService;
+use App\Services\OpenMeteoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,12 +44,23 @@ class EventController extends Controller
     /**
      * Affiche les statistiques du tableau de bord.
      */
-    public function dashboard(): View
+    public function dashboard(FrenchHolidayService $holidays, OpenMeteoService $weather): View
     {
+        $nextEvent = Event::query()
+            ->upcoming()
+            ->with('category')
+            ->orderBy('date')
+            ->orderBy('heure')
+            ->orderBy('id')
+            ->first();
+
         return view('events.dashboard', [
             'totalEvents' => Event::count(),
             'totalCategories' => Category::count(),
             'upcomingEvents' => Event::upcoming()->count(),
+            'nextEvent' => $nextEvent,
+            'nextEventHoliday' => $nextEvent === null ? null : $holidays->forDate($nextEvent->date),
+            'nextEventForecast' => $nextEvent === null ? null : $weather->forLocationOnDate($nextEvent->lieu, $nextEvent->date),
         ]);
     }
 
@@ -74,13 +87,17 @@ class EventController extends Controller
     }
 
     /**
-     * Affiche le détail d'un événement.
+     * Affiche le détail d'un événement, avec jours fériés et météo.
      */
-    public function show(Event $event): View
+    public function show(Event $event, FrenchHolidayService $holidays, OpenMeteoService $weather): View
     {
         $event->loadMissing('category');
 
-        return view('events.show', compact('event'));
+        return view('events.show', [
+            'event' => $event,
+            'holiday' => $holidays->forDate($event->date),
+            'forecast' => $weather->forLocationOnDate($event->lieu, $event->date),
+        ]);
     }
 
     /**

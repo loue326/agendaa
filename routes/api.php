@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\EventInsightsController;
 use App\Http\Controllers\Api\StatsController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->name('api.')->group(function () {
     Route::get('/stats', [StatsController::class, 'index'])->name('stats');
+
+    Route::get('/events/{event}/insights', [EventInsightsController::class, 'show'])->name('events.insights');
 
     Route::apiResource('events', EventController::class);
 

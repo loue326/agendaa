@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -98,6 +99,12 @@ it('rejects an invalid event payload', function () {
 });
 
 it('shows an event with its category', function () {
+    Http::fake([
+        'geocoding-api.open-meteo.com/*' => Http::response([], 500),
+        'api.open-meteo.com/*' => Http::response([], 500),
+        'calendrier.api.gouv.fr/*' => Http::response([], 500),
+    ]);
+
     $category = Category::factory()->create(['nom' => 'Sport']);
     $event = Event::factory()->for($category)->create();
 
@@ -106,6 +113,46 @@ it('shows an event with its category', function () {
         ->assertOk()
         ->assertSee($event->titre)
         ->assertSee('Sport');
+});
+
+it('shows the next event and its weather on the dashboard', function () {
+    $date = now()->addDays(2)->toDateString();
+
+    Http::fake([
+        'geocoding-api.open-meteo.com/*' => Http::response([
+            'results' => [[
+                'name' => 'Paris',
+                'country' => 'France',
+                'latitude' => 48.8534,
+                'longitude' => 2.3488,
+            ]],
+        ]),
+        'api.open-meteo.com/*' => Http::response([
+            'daily' => [
+                'time' => [$date],
+                'weather_code' => [0],
+                'temperature_2m_max' => [22.5],
+                'temperature_2m_min' => [12.0],
+                'precipitation_probability_max' => [5],
+            ],
+        ]),
+        'calendrier.api.gouv.fr/*' => Http::response([
+            $date => 'Jour férié de test',
+        ]),
+    ]);
+
+    Event::factory()->create([
+        'titre' => 'Pique-nique',
+        'lieu' => 'Paris',
+        'date' => $date,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee('Pique-nique')
+        ->assertSee('Ciel dégagé')
+        ->assertSee('Jour férié de test');
 });
 
 it('updates an existing event', function () {

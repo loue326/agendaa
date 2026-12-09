@@ -83,6 +83,41 @@ body {
 .event-details dt { color: #64748b; font-weight: 700; }
 .event-details dd { margin: 0; }
 
+/* Intégrations externes : jours fériés et météo (Open-Meteo). */
+.next-event-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 22px 0;
+    padding: 22px;
+    border: 1px solid #e5eaf2;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 40px #1e293b12;
+}
+.next-event-main { flex: 1 1 340px; }
+.next-event-card h2 { margin: 2px 0 6px; color: #172554; font-size: 1.4rem; }
+.next-event-meta { margin: 0; color: #475569; }
+.next-event-link { margin: 10px 0 0; }
+.eyebrow { margin: 0; color: #64748b; font-size: .76rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.weather-card {
+    display: flex;
+    flex: 0 1 330px;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    border-radius: 12px;
+    background: #eef2ff;
+}
+.weather-card strong { display: block; color: #172554; }
+.weather-card p { margin: 3px 0; color: #334155; font-size: .92rem; }
+.weather-card small { color: #64748b; font-size: .78rem; }
+.weather-icon { font-size: 2.1rem; line-height: 1; }
+.holiday-badge { display: flex; width: fit-content; margin: 14px 0 16px; padding: 7px 12px; border-radius: 999px; color: #92400e; background: #fef3c7; font-size: .86rem; font-weight: 600; }
+.event-weather { margin: 20px 0; }
+
 /* Consommation de l'API : badge d'état, erreurs et pagination dynamique. */
 .api-status {
     display: inline-block;

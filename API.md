@@ -33,6 +33,7 @@ Fichiers clés :
 | `PUT` | `/api/events/{id}` | Modification complète | `200` |
 | `PATCH` | `/api/events/{id}` | Modification partielle (seuls les champs envoyés sont mis à jour) | `200` |
 | `DELETE` | `/api/events/{id}` | Suppression | `204` (sans contenu) |
+| `GET` | `/api/events/{id}/insights` | Jour férié et météo de l’événement (voir intégrations externes) | `200` |
 
 ### Catégories
 
@@ -46,6 +47,46 @@ Fichiers clés :
 | Méthode | URI | Description | Réponse |
 |---|---|---|---|
 | `GET` | `/api/stats` | `total_events`, `total_categories`, `upcoming_events` | `200` |
+
+## Intégrations externes
+
+Le projet consomme deux APIs publiques, sans clé d’API :
+
+| API | Usage | Cache |
+|---|---|---|
+| [calendrier.api.gouv.fr](https://calendrier.api.gouv.fr/jours-feries/) | Savoir si une date est un jour férié français | 1 jour par année |
+| [Open-Meteo](https://open-meteo.com/) | Géocodage du lieu + prévision météo du jour de l’événement | Géocodage 30 jours, météo 3 heures |
+
+Elles sont encapsulées dans `app/Services/FrenchHolidayService.php` et
+`app/Services/OpenMeteoService.php`. Les URLs et timeouts se configurent via
+`config/services.php` (variables `OPEN_METEO_*` et `JOURS_FERIES_*`).
+
+Comportement en cas d’indisponibilité : l’application **ne plante pas**. Les
+services renvoient `null` et l’interface masque simplement le bloc concerné.
+La météo n’est proposée que pour les événements situés dans les 14 prochains
+jours, et uniquement si le lieu peut être géocodé.
+
+Exemple de réponse :
+
+```json
+{
+  "data": {
+    "event_id": 1,
+    "holiday": { "date": "2026-12-25", "name": "Jour de Noël" },
+    "weather": {
+      "location": "Paris",
+      "country": "France",
+      "date": "2026-12-25",
+      "weather_code": 3,
+      "label": "Couvert",
+      "icon": "☁️",
+      "temperature_max": 8.4,
+      "temperature_min": 2.1,
+      "precipitation_probability": 40
+    }
+  }
+}
+```
 
 ## Exemples avec curl
 
@@ -103,8 +144,11 @@ Deux pages consomment l'API :
 
 ```bash
 php artisan test tests/Feature/Http/Controllers/Api
+php artisan test tests/Feature/Services
 ```
 
-18 tests couvrent l'authentification (`401`), la liste, la pagination, les filtres,
+31 tests couvrent l'authentification (`401`), la liste, la pagination, les filtres,
 la validation (`422`), la création (`201`), la modification (`PUT` et `PATCH`),
-la suppression (`204`) et les statistiques.
+la suppression (`204`), les statistiques et les intégrations externes.
+Les services sont testés avec `Http::fake()` : aucun appel réseau réel n’est fait
+pendant la suite de tests.
